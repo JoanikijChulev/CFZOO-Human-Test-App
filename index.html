@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore CF-ZOO APP, an interactive local application for command-space counterfactual explanations in multi-objective reinforcement learning, and download the app, paper, and thesis.">
+  <meta name="description" content="See how CF-ZOO explains an agent's decision by finding a small change to its requested multi-objective trade-off.">
   <meta name="theme-color" content="#171a1b">
-  <title>CF-ZOO APP · Interactive research application</title>
+  <title>CF-ZOO APP · Explaining multi-objective decisions</title>
   <link rel="icon" type="image/png" href="assets/app-icon.png">
   <style>
     :root {
@@ -21,6 +21,18 @@
     }
 
     * { box-sizing: border-box; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
 
     @keyframes rise-in {
       from { transform: translateY(18px); }
@@ -156,6 +168,532 @@
     }
 
     .feature-list strong { color: var(--ink); }
+
+    .dst-demo {
+      margin-bottom: 4rem;
+      animation: rise-in .7s ease-out .18s backwards;
+    }
+
+    .dst-intro {
+      display: grid;
+      margin-bottom: 1rem;
+      padding: clamp(1.1rem, 3vw, 1.5rem);
+      border: 1px solid rgb(32 37 38 / 10%);
+      border-radius: 20px;
+      grid-template-columns: minmax(210px, .7fr) minmax(0, 1.65fr);
+      gap: clamp(1.25rem, 3.5vw, 2.35rem);
+      background:
+        radial-gradient(circle at 0 0, rgb(76 143 146 / 12%), transparent 18rem),
+        rgb(255 254 250 / 88%);
+      box-shadow: 0 14px 42px rgb(32 37 38 / 6%);
+    }
+
+    .dst-intro-heading {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .dst-intro h2 {
+      max-width: 10ch;
+      margin: 0;
+      font-size: clamp(1.55rem, 3vw, 2.15rem);
+      line-height: 1.08;
+      letter-spacing: -.04em;
+    }
+
+    .dst-intro p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.62;
+    }
+
+    .dst-intro p + p {
+      margin-top: .7rem;
+      padding-top: .7rem;
+      border-top: 1px solid rgb(32 37 38 / 8%);
+    }
+
+    .dst-intro-copy code {
+      padding: .1rem .28rem;
+      border: 1px solid rgb(76 143 146 / 16%);
+      border-radius: 5px;
+      background: rgb(76 143 146 / 8%);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: .88em;
+      white-space: nowrap;
+    }
+
+    .dst-source-links {
+      display: flex;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+      gap: .4rem;
+      font-size: .68rem;
+      font-weight: 800;
+    }
+
+    .dst-source-links a {
+      display: inline-flex;
+      padding: .38rem .55rem;
+      border: 1px solid rgb(76 143 146 / 22%);
+      border-radius: 999px;
+      align-items: center;
+      gap: .2rem;
+      background: rgb(255 255 255 / 68%);
+      color: var(--teal);
+      text-decoration: none;
+      text-underline-offset: .16em;
+      transition: border-color .15s ease, background .15s ease, transform .15s ease;
+    }
+
+    .dst-source-links a:hover,
+    .dst-source-links a:focus-visible {
+      border-color: var(--teal);
+      background: white;
+      transform: translateY(-1px);
+    }
+
+    .dst-compact {
+      overflow: hidden;
+      border: 1px solid rgb(32 37 38 / 13%);
+      border-radius: 24px;
+      background: var(--card);
+      box-shadow: 0 24px 70px rgb(32 37 38 / 11%);
+    }
+
+    .dst-compact-header {
+      display: flex;
+      padding: 1.05rem 1.2rem;
+      border-bottom: 1px solid var(--line);
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: linear-gradient(115deg, rgb(255 255 255 / 96%), rgb(76 143 146 / 7%));
+    }
+
+    .dst-compare-label {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      color: var(--ink);
+      font-size: .82rem;
+      font-weight: 850;
+    }
+
+    .dst-compare-label::before {
+      padding: .25rem .43rem;
+      border-radius: 6px;
+      background: var(--teal);
+      color: white;
+      content: "Goal";
+      font-size: .55rem;
+      font-weight: 900;
+      letter-spacing: .09em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .dst-mode-switch {
+      display: grid;
+      flex: 0 0 auto;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #ebe9e2;
+      box-shadow: inset 0 1px 2px rgb(32 37 38 / 5%);
+    }
+
+    .dst-mode {
+      min-width: 145px;
+      min-height: 46px;
+      padding: .48rem .7rem;
+      border: 0;
+      border-radius: 10px;
+      appearance: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font: inherit;
+      text-align: left;
+      transition: background .15s ease, color .15s ease, box-shadow .15s ease, transform .15s ease;
+    }
+
+    .dst-mode span,
+    .dst-mode strong { display: block; }
+
+    .dst-mode span {
+      font-size: .64rem;
+      font-weight: 800;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+    }
+
+    .dst-mode strong {
+      margin-top: .06rem;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: .72rem;
+    }
+
+    .dst-mode[aria-pressed="true"] {
+      background: white;
+      color: var(--ink);
+      box-shadow: 0 2px 9px rgb(32 37 38 / 12%);
+    }
+
+    .dst-mode:hover { transform: translateY(-1px); }
+
+    .dst-demo[data-scenario="counterfactual"] .dst-mode[data-scenario="counterfactual"][aria-pressed="true"] {
+      background: var(--coral);
+      color: white;
+      box-shadow: 0 3px 10px rgb(233 111 89 / 28%);
+    }
+
+    .dst-mode:focus-visible,
+    .dst-control:focus-visible {
+      outline: 3px solid rgb(76 143 146 / 30%);
+      outline-offset: 2px;
+    }
+
+    .dst-compact-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(268px, .65fr);
+    }
+
+    .dst-map-shell {
+      min-width: 0;
+      padding: 1rem;
+      border-right: 1px solid var(--line);
+      background:
+        radial-gradient(circle at 50% 8%, rgb(76 143 146 / 10%), transparent 18rem),
+        #f7f7f3;
+    }
+
+    .dst-phase-callout {
+      display: grid;
+      width: min(100%, 532px);
+      min-height: 44px;
+      margin: 0 auto .65rem;
+      padding: .58rem .65rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: .65rem;
+      background: rgb(255 255 255 / 82%);
+      color: var(--muted);
+      font-size: .69rem;
+      line-height: 1.4;
+      box-shadow: 0 5px 16px rgb(32 37 38 / 5%);
+      transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+
+    .dst-phase-callout strong {
+      padding: .3rem .42rem;
+      border-radius: 6px;
+      background: rgb(76 143 146 / 11%);
+      color: #356e70;
+      font-size: .6rem;
+      font-weight: 900;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .dst-phase-callout[data-tone="decision"] {
+      border-color: var(--teal);
+      background: #f2fafa;
+      box-shadow: 0 0 0 3px rgb(76 143 146 / 10%);
+    }
+
+    .dst-phase-callout[data-tone="counterfactual"] {
+      border: 2px solid var(--coral);
+      background: #fff0ec;
+      box-shadow: 0 0 0 5px rgb(233 111 89 / 15%);
+    }
+
+    .dst-phase-callout[data-tone="counterfactual"] strong {
+      background: var(--coral);
+      color: white;
+    }
+
+    .dst-frame-wrap {
+      position: relative;
+      width: min(100%, 532px);
+      margin: 0 auto;
+      overflow: hidden;
+      border: 1px solid rgb(23 26 27 / 24%);
+      border-radius: 16px;
+      background: #397bd4;
+      box-shadow: 0 14px 30px rgb(23 26 27 / 13%);
+      line-height: 0;
+    }
+
+    .dst-state-marker {
+      position: absolute;
+      top: 27.5391%;
+      left: 26.5038%;
+      display: none;
+      width: 8.8346%;
+      height: 9.1797%;
+      border: 3px solid #ff4f3a;
+      border-radius: 4px;
+      box-shadow: 0 0 0 2px white, 0 0 12px rgb(255 79 58 / 85%);
+      box-sizing: border-box;
+      pointer-events: none;
+    }
+
+    .dst-state-marker::after {
+      position: absolute;
+      bottom: calc(100% + 5px);
+      left: 50%;
+      padding: .2rem .34rem;
+      border-radius: 4px;
+      background: #ff4f3a;
+      color: white;
+      content: "STATE [3, 3]";
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: clamp(.42rem, 1.1vw, .58rem);
+      font-weight: 900;
+      line-height: 1;
+      white-space: nowrap;
+      transform: translateX(-50%);
+    }
+
+    .dst-demo[data-phase="decision"] .dst-state-marker { display: block; }
+
+    .dst-frame {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 532 / 512;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    .dst-demo[data-phase="decision"][data-scenario="counterfactual"] .dst-frame-wrap {
+      border-color: var(--coral);
+      box-shadow: 0 0 0 5px rgb(233 111 89 / 18%);
+    }
+
+    .dst-demo[data-phase="decision"][data-scenario="counterfactual"] .dst-command {
+      background: var(--coral);
+      color: white;
+      box-shadow: 0 3px 10px rgb(233 111 89 / 22%);
+    }
+
+    .dst-demo[data-phase="decision"][data-scenario="counterfactual"] .dst-command-card {
+      border-color: var(--coral);
+      background: #fff0ec;
+      box-shadow: 0 0 0 3px rgb(233 111 89 / 10%);
+    }
+
+    .dst-demo[data-phase="decision"][data-scenario="counterfactual"] .dst-command-label,
+    .dst-demo[data-phase="decision"][data-scenario="counterfactual"] .dst-journey-step[data-journey="decision"] {
+      color: #b84e3b;
+    }
+
+    .dst-journey {
+      display: grid;
+      width: min(100%, 532px);
+      margin: .7rem auto 0;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .dst-journey-step {
+      position: relative;
+      padding: .78rem .15rem 0;
+      color: var(--muted);
+      font-size: .59rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .dst-journey-step::before {
+      position: absolute;
+      top: 3px;
+      right: 0;
+      left: 0;
+      height: 2px;
+      background: var(--line);
+      content: "";
+    }
+
+    .dst-journey-step::after {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border: 2px solid white;
+      border-radius: 50%;
+      background: #c9ccca;
+      box-shadow: 0 0 0 1px var(--line);
+      content: "";
+      transform: translateX(-50%);
+    }
+
+    .dst-journey-step.is-past::before,
+    .dst-journey-step.is-past::after,
+    .dst-journey-step.is-active::after { background: var(--teal); }
+
+    .dst-journey-step.is-active { color: var(--ink); }
+
+    .dst-journey-step[data-journey="decision"].is-active::after { background: var(--coral); }
+
+    .dst-compact-panel {
+      display: flex;
+      min-width: 0;
+      padding: 1.05rem;
+      flex-direction: column;
+      background: linear-gradient(155deg, #fbfaf5, #f3f1eb);
+    }
+
+    .dst-command-card {
+      padding: .78rem;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgb(255 255 255 / 78%);
+      box-shadow: 0 6px 18px rgb(32 37 38 / 5%);
+      transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+
+    .dst-command {
+      display: block;
+      width: fit-content;
+      padding: .34rem .5rem;
+      border-radius: 7px;
+      background: rgb(76 143 146 / 10%);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: .79rem;
+    }
+
+    .dst-command-label {
+      display: block;
+      margin: 0 0 .25rem;
+      color: var(--muted);
+      font-size: .6rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .dst-facts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: .65rem;
+      gap: .55rem;
+    }
+
+    .dst-fact {
+      min-width: 0;
+      padding: .68rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgb(255 255 255 / 72%);
+    }
+
+    .dst-fact span,
+    .dst-fact strong { display: block; }
+
+    .dst-fact span {
+      color: var(--muted);
+      font-size: .61rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .dst-fact strong {
+      margin-top: .18rem;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: .76rem;
+      overflow-wrap: anywhere;
+    }
+
+    .dst-controls {
+      display: flex;
+      margin-top: .75rem;
+      gap: .5rem;
+    }
+
+    .dst-control {
+      display: inline-flex;
+      flex: 1 1 0;
+      min-height: 44px;
+      padding: .65rem .85rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      align-items: center;
+      justify-content: center;
+      gap: .4rem;
+      appearance: none;
+      background: white;
+      color: var(--ink);
+      cursor: pointer;
+      font: inherit;
+      font-size: .75rem;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgb(32 37 38 / 5%);
+      transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+
+    .dst-control:hover:not(:disabled) { transform: translateY(-1px); }
+
+    .dst-control:disabled {
+      cursor: not-allowed;
+      opacity: .45;
+      transform: none;
+    }
+
+    .dst-control.primary {
+      flex: 1 1 auto;
+      border-color: var(--coral);
+      background: var(--coral);
+      color: white;
+    }
+
+    .dst-control.primary:hover:not(:disabled) { background: #cf5945; }
+
+    .dst-step-readout {
+      display: grid;
+      margin-top: .65rem;
+      padding: .7rem;
+      border: 1px solid rgb(76 143 146 / 18%);
+      border-radius: 14px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .65rem;
+      background: rgb(76 143 146 / 7%);
+    }
+
+    .dst-step-readout > div + div {
+      padding-left: .65rem;
+      border-left: 1px solid rgb(76 143 146 / 18%);
+    }
+
+    .dst-step-readout span,
+    .dst-step-readout strong { display: block; }
+
+    .dst-step-readout span {
+      color: var(--muted);
+      font-size: .56rem;
+      font-weight: 800;
+      letter-spacing: .07em;
+      line-height: 1.25;
+      text-transform: uppercase;
+    }
+
+    .dst-step-readout strong {
+      margin-top: .2rem;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: .72rem;
+      line-height: 1.25;
+    }
 
     .section-heading {
       display: flex;
@@ -459,6 +997,15 @@
       .hero { grid-template-columns: 76px 1fr; margin-bottom: 2rem; }
       .hero img { width: 76px; height: 76px; }
       .app-overview { grid-template-columns: 1fr; margin-bottom: 3rem; }
+      .dst-demo { margin-bottom: 3rem; }
+      .dst-intro { grid-template-columns: 1fr; gap: 1rem; }
+      .dst-intro h2 { max-width: none; }
+      .dst-compact-header { align-items: flex-start; flex-direction: column; }
+      .dst-mode-switch { width: 100%; }
+      .dst-mode { min-width: 0; }
+      .dst-compact-body { grid-template-columns: 1fr; }
+      .dst-map-shell { border-right: 0; border-bottom: 1px solid var(--line); }
+      .dst-frame-wrap { max-width: 532px; }
       .downloads { grid-template-columns: 1fr; }
       article { min-height: 245px; }
       article + article { border-top: 1px solid var(--line); border-left: 0; }
@@ -467,6 +1014,21 @@
       .study-grid { grid-template-columns: 1fr; }
       .contact-cta { align-items: flex-start; flex-direction: column; }
       footer { flex-direction: column; }
+    }
+
+    @media (max-width: 520px) {
+      .dst-intro { padding: 1rem; border-radius: 16px; }
+      .dst-intro h2 { font-size: 1.55rem; }
+      .dst-source-links a { flex: 1 1 auto; justify-content: center; }
+      .dst-compact-header,
+      .dst-map-shell,
+      .dst-compact-panel { padding: .8rem; }
+      .dst-compact { border-radius: 18px; }
+      .dst-mode { padding-right: .45rem; padding-left: .45rem; }
+      .dst-mode strong { font-size: .65rem; }
+      .dst-phase-callout { grid-template-columns: 1fr; gap: .38rem; }
+      .dst-phase-callout strong { width: fit-content; }
+      .dst-controls { flex-wrap: nowrap; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -480,6 +1042,7 @@
 
       .hero,
       .app-overview,
+      .dst-demo,
       .downloads-section,
       .intended-use {
         opacity: 1;
@@ -493,24 +1056,122 @@
     <header class="hero">
       <img src="assets/app-icon.png" alt="CF-ZOO APP logo" width="112" height="112">
       <div>
-        <p class="eyebrow">Research project</p>
+        <p class="eyebrow">Interactive research project</p>
         <h1>CF-ZOO APP</h1>
-        <p class="intro">Command-space counterfactual explanations for Pareto-conditioned reinforcement-learning policies.</p>
+        <p class="intro">See why the same multi-objective agent would choose a different action if you asked it to pursue a slightly different trade-off.</p>
       </div>
     </header>
 
     <section class="app-overview" aria-labelledby="application-overview-title">
       <div>
-        <p class="eyebrow">Inside the interactive app</p>
-        <h2 id="application-overview-title">From a target command to an actionable explanation.</h2>
+        <p class="eyebrow">The idea in plain English</p>
+        <h2 id="application-overview-title">What is a command-space counterfactual?</h2>
       </div>
       <div class="overview-copy">
-        <p>The one-file Windows interactive app bundles 15 multi-objective environments and 30 pretrained return- and horizon-conditioned policies. It opens in the browser while all computation and data remain on the user’s computer.</p>
+        <p>A Pareto-conditioned network (PCN) learns one policy for many good trade-offs between competing objectives. Together, those trade-offs form a Pareto front: improving one objective means giving up something on another. At each step, you give the PCN a command—a target return for every objective—and the command helps determine its next action.</p>
         <ul class="feature-list">
-          <li><strong>Inspect.</strong> Choose achievable targets or enter a custom command and examine the policy’s action probabilities.</li>
-          <li><strong>Replay.</strong> Play, pause, adjust speed, step forward, or rewind deterministic trajectories.</li>
-          <li><strong>Explain.</strong> Generate CF-ZOO or C&amp;W counterfactual commands and continue their realized rollouts.</li>
+          <li><strong>The question.</strong> Keep the agent and state exactly the same, choose another action, and ask: “What is the smallest change to my command that would make the agent prefer that action?” The answer is a command-space counterfactual.</li>
+          <li><strong>When it fits.</strong> This approach is for a command-conditioned policy that has learned many points across a Pareto front, as a PCN does. It would also be applicable to preference-based agents. It is not meant for a standard agent with one fixed objective and no command input.</li>
         </ul>
+      </div>
+    </section>
+
+    <section class="dst-demo" aria-labelledby="dst-demo-title" data-dst-demo data-scenario="original" data-complete="false" data-phase="start">
+      <div class="dst-intro">
+        <div class="dst-intro-heading">
+          <h2 id="dst-demo-title">An example with Deep Sea Treasure</h2>
+        </div>
+        <div class="dst-intro-copy">
+          <p>Deep Sea Treasure was introduced by Vamplew and colleagues as a benchmark for multi-objective reinforcement learning. The submarine starts at <code>[0, 0]</code> and moves one grid cell at a time. Every move produces a two-part reward: the treasure collected on that move—usually 0—and a time cost of −1. The episode ends as soon as a treasure is reached, so the agent must balance a quick, smaller treasure against a longer trip to a larger one.</p>
+          <p>The PCN in this demo uses only a desired-return command; it has no separate step-count input. At every state it receives the submarine’s position and two command numbers—<code>(treasure, time cost)</code>. The initial command <code>(8, −8)</code> asks for treasure 8 and a total time reward of −8. Since each move contributes −1, this describes an eight-move route. After each move, the reward just received is subtracted from the command. A normal move gives <code>(0, −1)</code>, so the remaining command becomes <code>(8, −7)</code>, then <code>(8, −6)</code>, and so on.</p>
+          <p>At the next state, the same PCN reads the new position and updated command, then chooses another action. After six shared moves, it reaches <code>[3, 3]</code> with <code>(8, −2)</code> and chooses Right. CF-ZOO changes only the command to <code>(6.328, −1.704)</code>; the state and trained policy stay exactly the same, but the PCN now chooses Down. This explains that one decision; the final step shows what the rollout actually achieves.</p>
+          <div class="dst-source-links" aria-label="Deep Sea Treasure sources">
+            <a href="https://doi.org/10.1007/s10994-010-5232-5" target="_blank" rel="noopener">Original DST paper <span aria-hidden="true">↗</span></a>
+            <a href="https://github.com/Farama-Foundation/MO-Gymnasium/blob/2cbe11b2c69b2d72e5390492b8c1fb692f8181d2/mo_gymnasium/envs/deep_sea_treasure/deep_sea_treasure.py" target="_blank" rel="noopener">Git implementation <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="dst-compact">
+        <div class="dst-compact-header">
+          <strong class="dst-compare-label">The PCN is asked to retrieve treasure 8.</strong>
+
+          <div class="dst-mode-switch" role="group" aria-label="Choose what happens at the decision state">
+            <button class="dst-mode" type="button" data-scenario="original" aria-pressed="true">
+              <span>No CF</span>
+              <strong>Right → treasure 8</strong>
+            </button>
+            <button class="dst-mode" type="button" data-scenario="counterfactual" aria-pressed="false">
+              <span>CF applied</span>
+              <strong>Down → treasure 5</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="dst-compact-body">
+          <div class="dst-map-shell">
+            <div class="dst-phase-callout" id="dst-phase-callout" data-tone="start" role="status" aria-live="polite">
+              <strong id="dst-phase-label">Start · [0, 0]</strong>
+              <span id="dst-phase-copy">The PCN reads this state and command, then chooses Right.</span>
+            </div>
+
+            <div class="dst-frame-wrap">
+              <img class="dst-frame" id="dst-frame" src="assets/dst/frame-start.png" width="532" height="512" alt="Official Deep Sea Treasure concave-map render at the environment reset state, with the submarine in the top-left cell.">
+              <span class="dst-state-marker" aria-hidden="true"></span>
+            </div>
+
+            <div class="dst-journey" aria-label="Rollout progress">
+              <span class="dst-journey-step is-active" data-journey="start" aria-current="step">Start</span>
+              <span class="dst-journey-step" data-journey="shared">Shared</span>
+              <span class="dst-journey-step" data-journey="decision">CF at [3, 3]</span>
+              <span class="dst-journey-step" data-journey="outcome">Outcome</span>
+            </div>
+          </div>
+
+          <div class="dst-compact-panel">
+            <div class="dst-command-card">
+              <span class="dst-command-label" id="dst-command-label">Starting command</span>
+              <code class="dst-command" id="dst-command">(8.000, −8.000)</code>
+            </div>
+
+            <div class="dst-facts" aria-label="Rollout summary">
+              <div class="dst-fact">
+                <span>Action at the fork</span>
+                <strong id="dst-first-action">Right →</strong>
+              </div>
+              <div class="dst-fact">
+                <span>Return after fork</span>
+                <strong id="dst-achieved">Not reached yet</strong>
+              </div>
+            </div>
+
+            <div class="dst-controls" aria-label="Rollout controls">
+              <button class="dst-control" id="dst-back" type="button" aria-controls="dst-frame dst-phase-callout" disabled>
+                <span aria-hidden="true">←</span>
+                <span>Back</span>
+              </button>
+              <button class="dst-control primary" id="dst-next" type="button" aria-controls="dst-frame dst-phase-callout">
+                <span id="dst-next-label">Next move</span>
+                <span id="dst-next-icon" aria-hidden="true">→</span>
+              </button>
+            </div>
+
+            <div class="dst-step-readout" aria-label="Current move details" aria-live="polite">
+              <div>
+                <span>State</span>
+                <strong id="dst-step-state">[0, 0]</strong>
+              </div>
+              <div>
+                <span>Action taken</span>
+                <strong id="dst-step-action">—</strong>
+              </div>
+              <div>
+                <span>Reward received</span>
+                <strong id="dst-step-reward">—</strong>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -523,7 +1184,7 @@
         <article>
           <span class="number">01</span>
           <h3>Interactive App</h3>
-          <p>Explore policies, replay rollouts, and generate counterfactual commands in the complete local interactive app.</p>
+          <p>Try 15 environments and 30 pretrained policies. Stop at any decision, ask about another action, generate a counterfactual command, and test the research out.</p>
           <a class="button primary" href="https://github.com/JoanikijChulev/CFZOO-Human-Test-App/releases/latest/download/CF-ZOO-InteractiveApp.exe">
             Download for Windows <span aria-hidden="true">↓</span>
           </a>
@@ -533,7 +1194,7 @@
         <article>
           <span class="number">02</span>
           <h3>Paper</h3>
-          <p>The concise research paper describing the method, experiments, and results.</p>
+          <p>Read how CF-ZOO works, see the full  methodology, and examine the experiments, results, and limitations.</p>
           <a class="button" href="downloads/Command_Space_Counterfactual_Explanations_for_Pareto_Conditioned_Reinforcement_Learning.pdf" download>
             Download paper <span aria-hidden="true">↓</span>
           </a>
@@ -544,7 +1205,7 @@
         <article>
           <span class="number">03</span>
           <h3>Thesis</h3>
-          <p>The full thesis with background, implementation details, analysis, and discussion.</p>
+          <p>The thesis is not public yet. It expands on the paper with more background,implementation details, analysis, and discussion. It also introduces goal-influence explanations for these types of agents.</p>
           <a class="button" href="downloads/thesis-status.txt" download>
             Download status <span aria-hidden="true">↓</span>
           </a>
@@ -552,19 +1213,18 @@
         </article>
       </div>
 
-      <p class="privacy-note">The interactive app is safe to run locally and does not upload your data.</p>
+      <p class="privacy-note">The app opens in your browser, but runs on your own computer. Your models, commands, and results are not uploaded. Allow windows to run it, or if defender blocks it, it is a safe build.</p>
     </section>
 
     <section class="intended-use" aria-labelledby="intended-use-title">
       <div class="section-heading">
-        <h2 id="intended-use-title">Intended use</h2>
+        <h2 id="intended-use-title">What the app is for</h2>
       </div>
 
       <div class="intended-lead">
-        <h3>A controlled testbed for future human evaluation.</h3>
+        <h3>Interactive Human Evaluation</h3>
         <div class="intended-copy">
-          <p>The interactive app supports research examples, decision cards, environment renderings, and reproducible rollout comparisons. Its intended role is to help test whether people understand and can use an explanation—not merely whether the method satisfies a technical metric.</p>
-          <p class="scope-note"><strong>Interpretation boundary.</strong> A command counterfactual is deliberately local: <strong>&Delta;R</strong> is a sufficient command change that crosses the learned policy’s action boundary at one fixed state. It means the foil action becomes preferred there; it does not guarantee the complete requested return.</p>
+          <p>I built the app so you can try the same process used in the paper. Pick an environment and a trained PCN, pause at a decision, inspect its current command and action, and choose the alternative action you want to ask about. The app finds a new command and lets you continue the rollout to see what actually happens.</p>
         </div>
       </div>
 
@@ -572,26 +1232,26 @@
       <div class="study-grid" aria-label="Proposed human studies">
         <div class="study">
           <span class="study-label">Study 01</span>
-          <h3>Agent assessment</h3>
-          <p>Non-experts would compare a well-trained and poorly trained agent under four conditions: no explanation, action probabilities, a command counterfactual, or a counterfactual with rollout evidence.</p>
-          <p>Participants would predict an action, select a foil command, identify the better-trained agent, and rate their confidence. Failed auditions can reveal confident over-trust.</p>
-          <p class="measures"><strong>Measures:</strong> accuracy, response time, confidence, and acceptance of failed rollouts.</p>
+          <h3>Can it expose a weak agent?</h3>
+          <p>We want to test whether people can tell if an agent has actually learned what it should do, and whether counterfactual explanations make this easier to understand.</p>
+          <p>A well-trained PCN should behave consistently with a sensible counterfactual: when the desired outcome is changed, it should take the expected alternative action and the changed values should support that explanation. A poorly trained PCN may instead produce inconsistent actions or fail to produce the counterfactual, given a feasibility analysis.</p>
+          <p class="measures"><strong>I would measure:</strong> correct answers, time taken, and trust in counterfactuals that fail during the rollout.</p>
         </div>
 
         <div class="study">
           <span class="study-label">Study 02</span>
-          <h3>Counterfactual comprehension</h3>
-          <p>A short questionnaire would show static decision cards containing the state, plainly named objectives, current command and action, foil action, returned R<sub>cf</sub>, and &Delta;R.</p>
-          <p>Participants would see either numbers alone or the same values with a one-sentence explanation, then identify which objectives must change and select the justified fixed-state conclusion.</p>
-          <p class="measures"><strong>Measures:</strong> answer accuracy, completion time, confidence, and understanding of local scope.</p>
+          <h3>Does the explanation make sense?</h3>
+          <p>Each example would show the state, the objectives, the current command and action, the alternative action, and the new command R<sub>cf</sub> that CF-ZOO found. It would also show &Delta;R, the difference between the old and new commands.</p>
+          <p>One group would see the numbers alone. Another would also get a plain sentence, such as: “If you asked for less treasure and a faster finish, the agent would move down.” I would then ask what changed and what the explanation does—and does not—allow them to conclude.</p>
+          <p class="measures"><strong>I would measure:</strong> correct answers, time taken and whether people understand that the claim of the counterfactual.</p>
         </div>
 
         <div class="study">
           <span class="study-label">Study 03</span>
-          <h3>Influence guidance</h3>
-          <p>Participants would inspect a short rollout either with states and actions alone or with the thesis’s low-to-high state–command influence signal. At every decision state, this signal rates how strongly the selected action depends on the current command.</p>
-          <p>They would identify the highest- and lowest-influence states: where changing the command is most and least likely to alter the action. The existing dense command scan supplies the reference ranking.</p>
-          <p class="measures"><strong>Measures:</strong> selection accuracy and response time with versus without the influence signal.</p>
+          <h3>Where does the command matter most?</h3>
+          <p>At some states, changing the requested trade-off often changes the action. At others, the agent keeps choosing the same action. I can show that difference as a simple low-to-high score beside each state in a rollout.</p>
+          <p>We may thus test whether this score helps people find the states where the command has the most and least influence. Comparing answers with and without the score will show whether it is genuinely useful.</p>
+          <p class="measures"><strong>I would measure:</strong> correct choices and time taken, with and without the score.</p>
         </div>
       </div>
 
@@ -612,5 +1272,278 @@
       </span>
     </footer>
   </main>
+
+  <script>
+    (() => {
+      const demo = document.querySelector("[data-dst-demo]");
+      if (!demo) return;
+
+      const sharedFrames = [
+        {
+          src: "assets/dst/frame-start.png",
+          alt: "Official Deep Sea Treasure concave-map render at the environment reset state, with the submarine in the top-left cell.",
+          phase: "start",
+          journey: "start",
+          tone: "start",
+          state: "[0, 0]",
+          action: "—",
+          reward: "—",
+          phaseLabel: "Start · [0, 0]",
+          phaseCopy: "The PCN reads this state and command, then chooses Right.",
+          commandLabel: "Starting command",
+          command: "(8.000, −8.000)"
+        },
+        {
+          src: "assets/dst/frame-shared-01.png",
+          alt: "Official Deep Sea Treasure render after shared move 1, Right, placing the submarine at state row 0, column 1.",
+          phase: "shared",
+          journey: "shared",
+          tone: "shared",
+          state: "[0, 1]",
+          action: "Right →",
+          reward: "(0, −1)",
+          phaseLabel: "Move 1 · [0, 1]",
+          phaseCopy: "Reward (0, −1) → command (8, −7). Next action: Right.",
+          commandLabel: "Remaining command",
+          command: "(8.000, −7.000)"
+        },
+        {
+          src: "assets/dst/frame-shared-02.png",
+          alt: "Official Deep Sea Treasure render after shared move 2, Right, placing the submarine at state row 0, column 2.",
+          phase: "shared",
+          journey: "shared",
+          tone: "shared",
+          state: "[0, 2]",
+          action: "Right →",
+          reward: "(0, −1)",
+          phaseLabel: "Move 2 · [0, 2]",
+          phaseCopy: "Reward (0, −1) → command (8, −6). Next action: Right.",
+          commandLabel: "Remaining command",
+          command: "(8.000, −6.000)"
+        },
+        {
+          src: "assets/dst/frame-shared-03.png",
+          alt: "Official Deep Sea Treasure render after shared move 3, Right, placing the submarine at state row 0, column 3.",
+          phase: "shared",
+          journey: "shared",
+          tone: "shared",
+          state: "[0, 3]",
+          action: "Right →",
+          reward: "(0, −1)",
+          phaseLabel: "Move 3 · [0, 3]",
+          phaseCopy: "Reward (0, −1) → command (8, −5). Next action: Down.",
+          commandLabel: "Remaining command",
+          command: "(8.000, −5.000)"
+        },
+        {
+          src: "assets/dst/frame-shared-04.png",
+          alt: "Official Deep Sea Treasure render after shared move 4, Down, placing the submarine at state row 1, column 3.",
+          phase: "shared",
+          journey: "shared",
+          tone: "shared",
+          state: "[1, 3]",
+          action: "Down ↓",
+          reward: "(0, −1)",
+          phaseLabel: "Move 4 · [1, 3]",
+          phaseCopy: "Reward (0, −1) → command (8, −4). Next action: Down.",
+          commandLabel: "Remaining command",
+          command: "(8.000, −4.000)"
+        },
+        {
+          src: "assets/dst/frame-shared-05.png",
+          alt: "Official Deep Sea Treasure render after shared move 5, Down, placing the submarine at state row 2, column 3.",
+          phase: "shared",
+          journey: "shared",
+          tone: "shared",
+          state: "[2, 3]",
+          action: "Down ↓",
+          reward: "(0, −1)",
+          phaseLabel: "Move 5 · [2, 3]",
+          phaseCopy: "Reward (0, −1) → command (8, −3). Next action: Down.",
+          commandLabel: "Remaining command",
+          command: "(8.000, −3.000)"
+        }
+      ];
+
+      const scenarios = {
+        original: {
+          firstAction: "Right →",
+          achieved: "(8, −2)",
+          frames: [
+            ...sharedFrames,
+            {
+              src: "assets/dst/frame-paper-state.png",
+              alt: "Official Deep Sea Treasure render at the paper’s decision state, row 3 column 3, directly above treasure 5.",
+              phase: "decision",
+              journey: "decision",
+              tone: "decision",
+              state: "[3, 3]",
+              action: "Down ↓",
+              reward: "(0, −1)",
+              phaseLabel: "No CF · [3, 3]",
+              phaseCopy: "Reward from move 6 leaves command (8, −2). No CF: next action Right.",
+              commandLabel: "Original command at this state",
+              command: "(8.000, −2.000)"
+            },
+            {
+              src: "assets/dst/frame-original-right.png",
+              alt: "Official Deep Sea Treasure render after the original action Right, placing the submarine directly above treasure 8.",
+              phase: "branch",
+              journey: "decision",
+              tone: "decision",
+              state: "[3, 4]",
+              action: "Right →",
+              reward: "(0, −1)",
+              phaseLabel: "Move 7 · [3, 4]",
+              phaseCopy: "Reward (0, −1) → command (8, −1). Next action: Down.",
+              commandLabel: "Updated remaining command",
+              command: "(8.000, −1.000)"
+            },
+            {
+              src: "assets/dst/frame-original-treasure-8.png",
+              alt: "Official Deep Sea Treasure render after the original branch reaches treasure 8 at state row 4, column 4.",
+              phase: "outcome",
+              journey: "outcome",
+              tone: "outcome",
+              state: "[4, 4]",
+              action: "Down ↓",
+              reward: "(8, −1)",
+              phaseLabel: "Treasure 8 · [4, 4]",
+              phaseCopy: "Reached after 8 moves. Return from the fork: (8, −2).",
+              commandLabel: "Full episode return",
+              command: "(8.000, −8.000)"
+            }
+          ]
+        },
+        counterfactual: {
+          firstAction: "Down ↓",
+          achieved: "(5, −1)",
+          frames: [
+            ...sharedFrames,
+            {
+              src: "assets/dst/frame-paper-state.png",
+              alt: "Official Deep Sea Treasure render at the unchanged paper decision state, row 3 column 3, where CF-ZOO changes only the command.",
+              phase: "decision",
+              journey: "decision",
+              tone: "counterfactual",
+              state: "[3, 3]",
+              action: "Down ↓",
+              reward: "(0, −1)",
+              phaseLabel: "CF HAPPENS HERE · [3, 3]",
+              phaseCopy: "The new request accepts a smaller treasure to finish sooner, so the same policy chooses Down instead of Right.",
+              commandLabel: "Command changes here: (8, −2) →",
+              command: "(6.328, −1.704)"
+            },
+            {
+              src: "assets/dst/frame-counterfactual-treasure-5.png",
+              alt: "Official Deep Sea Treasure render after the counterfactual action Down reaches treasure 5 at state row 4, column 3.",
+              phase: "outcome",
+              journey: "outcome",
+              tone: "counterfactual",
+              state: "[4, 3]",
+              action: "Down ↓",
+              reward: "(5, −1)",
+              phaseLabel: "Treasure 5 · [4, 3]",
+              phaseCopy: "Down · reached after 7 moves. Return from the fork: (5, −1).",
+              commandLabel: "Full episode return",
+              command: "(5.000, −7.000)"
+            }
+          ]
+        }
+      };
+
+      const scenarioButtons = [...demo.querySelectorAll(".dst-mode")];
+      const frame = document.getElementById("dst-frame");
+      const phaseCallout = document.getElementById("dst-phase-callout");
+      const phaseLabel = document.getElementById("dst-phase-label");
+      const phaseCopy = document.getElementById("dst-phase-copy");
+      const journeySteps = [...demo.querySelectorAll(".dst-journey-step")];
+      const commandLabel = document.getElementById("dst-command-label");
+      const command = document.getElementById("dst-command");
+      const firstAction = document.getElementById("dst-first-action");
+      const achieved = document.getElementById("dst-achieved");
+      const stepState = document.getElementById("dst-step-state");
+      const stepAction = document.getElementById("dst-step-action");
+      const stepReward = document.getElementById("dst-step-reward");
+      const backButton = document.getElementById("dst-back");
+      const nextButton = document.getElementById("dst-next");
+      const nextLabel = document.getElementById("dst-next-label");
+      const nextIcon = document.getElementById("dst-next-icon");
+
+      let selectedScenario = "original";
+      let frameIndex = 0;
+      const journeyOrder = ["start", "shared", "decision", "outcome"];
+
+      Object.values(scenarios).flatMap((scenario) => scenario.frames).forEach((item) => {
+        const image = new Image();
+        image.src = item.src;
+      });
+
+      function render() {
+        const scenario = scenarios[selectedScenario];
+        const item = scenario.frames[frameIndex];
+        const complete = frameIndex === scenario.frames.length - 1;
+
+        demo.dataset.scenario = selectedScenario;
+        demo.dataset.complete = String(complete);
+        demo.dataset.frame = String(frameIndex);
+        demo.dataset.phase = item.phase;
+
+        scenarioButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.scenario === selectedScenario));
+        });
+
+        frame.src = item.src;
+        frame.alt = item.alt;
+        phaseCallout.dataset.tone = item.tone;
+        phaseLabel.textContent = item.phaseLabel;
+        phaseCopy.textContent = item.phaseCopy;
+
+        const activeJourneyIndex = journeyOrder.indexOf(item.journey);
+        journeySteps.forEach((step) => {
+          const stepIndex = journeyOrder.indexOf(step.dataset.journey);
+          const active = stepIndex === activeJourneyIndex;
+          step.classList.toggle("is-active", active);
+          step.classList.toggle("is-past", stepIndex < activeJourneyIndex);
+          if (active) step.setAttribute("aria-current", "step");
+          else step.removeAttribute("aria-current");
+        });
+
+        commandLabel.textContent = item.commandLabel;
+        command.textContent = item.command;
+        firstAction.textContent = scenario.firstAction;
+        achieved.textContent = complete ? scenario.achieved : "Not reached yet";
+        stepState.textContent = item.state;
+        stepAction.textContent = item.action;
+        stepReward.textContent = item.reward;
+
+        backButton.disabled = frameIndex === 0;
+        nextButton.disabled = complete;
+        nextLabel.textContent = complete ? "End reached" : "Next move";
+        nextIcon.textContent = complete ? "✓" : "→";
+      }
+
+      scenarioButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          selectedScenario = button.dataset.scenario;
+          frameIndex = 0;
+          render();
+        });
+      });
+
+      backButton.addEventListener("click", () => {
+        if (frameIndex > 0) frameIndex -= 1;
+        render();
+      });
+
+      nextButton.addEventListener("click", () => {
+        const scenario = scenarios[selectedScenario];
+        if (frameIndex < scenario.frames.length - 1) frameIndex += 1;
+        render();
+      });
+
+      render();
+    })();
+  </script>
 </body>
 </html>
